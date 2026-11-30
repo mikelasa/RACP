@@ -229,9 +229,12 @@ class TrainDiffusionTransformerImageWorkspace(BaseWorkspace):
 
                 step_log = dict()
 
+                # unwrap: with several GPUs accelerate wraps the policy in DDP,
+                # which does not expose obs_encoder (no-op on a single GPU)
+                obs_encoder = accelerator.unwrap_model(self.model).obs_encoder
                 if cfg.training.freeze_encoder:
-                    self.model.obs_encoder.eval()
-                    self.model.obs_encoder.requires_grad_(False)
+                    obs_encoder.eval()
+                    obs_encoder.requires_grad_(False)
 
                 train_losses = list()
                 with tqdm.tqdm(
@@ -256,7 +259,7 @@ class TrainDiffusionTransformerImageWorkspace(BaseWorkspace):
                             cur_step=self.global_step,
                             max_step=curriculum_max_step,
                         )
-                        self.model.obs_encoder.curriculum_scale = curriculum_scale
+                        obs_encoder.curriculum_scale = curriculum_scale
 
                         raw_loss = self.model(batch)
                         accelerator.backward(raw_loss)

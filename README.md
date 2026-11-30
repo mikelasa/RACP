@@ -27,6 +27,17 @@ All C++ libraries are installed to `~/.local`, so `sudo` is only needed for `apt
 git clone --recursive https://github.com/mikelasa/RACP.git ~/RACP
 ```
 
+**Automatic install.** `install_docker.sh` runs steps 2 to 5 below in one go (apt, `~/.bashrc`,
+Miniforge, the `pyrite` env with pinned versions, every C++ library, and a final check). It
+was written for a GPU Docker container (it skips the librealsense udev rules and kernel patch
+there) but also works on a workstation:
+
+```sh
+cd ~/RACP && ./install_docker.sh 2>&1 | tee install.log
+```
+
+`SKIP_APT=1`, `SKIP_PYTHON=1` and `SKIP_CPP=1` skip a part; `RECREATE_ENV=1` rebuilds the env.
+
 ## 2. System packages and `~/.local`
 
 ```sh
@@ -75,11 +86,15 @@ mamba env create -f conda_environment.yaml
 mamba activate pyrite
 
 # PyTorch with CUDA 12.8 (required for RTX 50xx; PyTorch >= 2.7)
-pip install --upgrade --index-url https://download.pytorch.org/whl/cu128 torch torchvision torchaudio
+pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0
 
-pip install v4l2py toppra atomics
-pip install vit-pytorch    # needs >= 1.7.12, not available in conda
-pip install imagecodecs    # needs >= 2023.9.18, conflicts in conda
+# Versions of the Franka workstation. conda installs the latest diffusers/accelerate/timm/...,
+# and diffusers > 0.35 breaks diffusion_policy/model/common/lr_scheduler.py
+pip install diffusers==0.35.2 accelerate==1.11.0 huggingface_hub==1.0.1 timm==1.0.26 wandb==0.22.3
+pip install v4l2py==3.0.0 toppra==0.6.3 atomics==1.0.3
+pip install vit-pytorch==1.15.2    # needs >= 1.7.12, not available in conda
+pip install imagecodecs==2025.8.2  # needs >= 2023.9.18, conflicts in conda
+pip install hydra-optuna-sweeper==1.2.0 optuna==2.10.1    # train_*.yaml use the Optuna grid sweeper
 
 # Dual-attention encoder used by the models
 pip install -e PyriteML/dual-attention-encoder
@@ -253,6 +268,10 @@ Robot configs live in `workcell/table_top_manip/config/`:
    # or train_RACP.yaml, train_RACP_dual_camera.yaml, train_DP.yaml
    # for multirun session using hydra sweeped you can add --multirun argument
    ```
+   With several GPUs pass `--multi_gpu --num_processes=<n>` to `accelerate launch` (before
+   `train.py`). `dataloader.batch_size` is then per GPU, so halve it on 2 GPUs to keep the same
+   effective batch. In a container with a small `/dev/shm`, lower `dataloader.num_workers` and
+   `val_dataloader.num_workers` (8 instead of 32) or the dataloader workers die with `Bus error`.
    > **Warning:** check `VISUALIZE_ATTENTION` in
    > `racp/PyriteML/diffusion_policy/model/vision/utils/attention_viz.py` before training RACP.
    > If it is `True`, the observation encoder and the action transformer compute and keep their
