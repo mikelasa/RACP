@@ -118,8 +118,8 @@ shape_meta: &shape_meta
 
 task_name: &task_name flip_up
 # folder under $PYRITE_DATASET_FOLDERS/CAP4; also names the run.
-dataset_name: RACP_TILT
-dataset_path: ${oc.env:PYRITE_DATASET_FOLDERS}/CAP4/${task.dataset_name}
+dataset_name: flip_up
+dataset_path: ${oc.env:PYRITE_DATASET_FOLDERS}/CAP6/E1-camaras/gopro177_single/${task.dataset_name}
 
 env_runner: # used in workspace for computing metrics
   _target_: diffusion_policy.env_runner.real_pusht_image_runner.RealPushTImageRunner
@@ -135,4 +135,4 @@ dataset:
   seed: 42
   val_ratio: 0.05
   normalize_wrench: True
-  n_demos: 50  # set to 150, 100, or 50 to subsample; null uses all demos
+  n_demos: null  # set to 150, 100, or 50 to subsample; null uses all demos

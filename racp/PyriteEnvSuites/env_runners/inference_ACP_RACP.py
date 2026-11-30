@@ -155,7 +155,7 @@ def main():
     pipeline_para = {
         "save_low_dim_every_N_frame": 1,
         "save_visual_every_N_frame": 1,
-        "ckpt_path": "/2026.11.19_08.35.44_switch_50_demos_RACP_SWITCH_$_RACP_full/checkpoints/latest.ckpt",
+        "ckpt_path": "/CAP4/2026.11.19_08.35.44_switch_50_demos_RACP_SWITCH_$_RACP_full/checkpoints/latest.ckpt",
         "hardware_config_path": hardware_config_folder_path
         + "/single_arm_data_collection_franka.yaml",
         # one <date>_<run name>/ subfolder per launch, one episode_<id>.zarr

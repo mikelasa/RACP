@@ -1,7 +1,7 @@
 defaults:
   - _self_
-  #- task: flip_up.yaml
-  - task: switch.yaml
+  - task: flip_up.yaml
+  #- task: switch.yaml
   #- task: wipe.yaml
   - override hydra/sweeper: optuna
   - override hydra/sweeper/sampler: grid
@@ -50,8 +50,8 @@ policy:
     # fraction of each DAT block's output dimension comes from relational
     # attention. sa=0 removes ordinary self-attention entirely, so every DAT
     # layer is pure relational attention over the retrieved symbols.
-    n_heads_sa: 4
-    n_heads_ra: 4
+    n_heads_sa: 8
+    n_heads_ra: 8
     share_attn_params: False
     dat_n_layers: 4
     dat_dff: 2048

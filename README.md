@@ -58,14 +58,21 @@ export PYRITE_CONTROL_LOG_FOLDERS=$HOME/data/inference_log      # inference logs
 
 ## 3. Python environment (`pyrite`)
 
-Uses [micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
-(`mamba` works the same). `racp/conda_environment.yaml` already leaves PyTorch out
-and pins `zarr<3` and `numcodecs<0.13`, so no edits are needed.
+Install `mamba` with [Miniforge](https://github.com/conda-forge/miniforge) (answer `yes` to
+initialize the shell, then open a new terminal):
+
+```sh
+curl -L -O "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
+bash Miniforge3-$(uname)-$(uname -m).sh
+```
+
+`racp/conda_environment.yaml` already leaves PyTorch out and pins `zarr<3` and
+`numcodecs<0.13`, so no edits are needed.
 
 ```sh
 cd ~/RACP/racp
-micromamba env create -f conda_environment.yaml
-micromamba activate pyrite
+mamba env create -f conda_environment.yaml
+mamba activate pyrite
 
 # PyTorch with CUDA 12.8 (required for RTX 50xx; PyTorch >= 2.7)
 pip install --upgrade --index-url https://download.pytorch.org/whl/cu128 torch torchvision torchaudio
