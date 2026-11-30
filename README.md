@@ -1,6 +1,6 @@
 # RACP
 
-Tested on Ubuntu 24.04 with an RTX 5080 (CUDA 12.8).
+Tested on Ubuntu 24.04 with an RTX 5080 (CUDA 12.8), and on Ubuntu 22.04 in a GPU Docker container.
 
 ## Layout
 
@@ -13,7 +13,7 @@ The following table shows how the framework parts are distributed.
 | `controllers/` | Impedance/admittance/position controllers | this repo |
 | `libfranka-0.9.2/` | libfranka **0.9.2** (the version the robot uses) | submodule |
 | `cpplibrary/` | RobotUtilities (`RUT`) | submodule |
-| `yaml-cpp/`, `opencv/`, `librealsense/`, `ur_rtde/` | Third-party C++ libraries | submodules |
+| `yaml-cpp/`, `opencv/`, `librealsense/`, `ur_rtde/`, `DynamixelSDK/` | Third-party C++ libraries | submodules |
 | `racp/PyriteML/dual-attention-encoder/`, `racp/PyriteML/multimodal_representation/` | Model components | submodules |
 | `eigen-3.4.0/` | Eigen 3.4 sources | downloaded (step 4) |
 
@@ -124,7 +124,9 @@ cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/.local -DCMAKE_CXX_FLAGS="-I$HOME/.local/i
 make -j && make install
 ```
 
-### ur_rtde (if UR robot is used only)
+### ur_rtde
+
+Needed even without a UR robot: `hardware_interfaces` always builds its UR driver.
 
 ```sh
 cd ~/RACP/ur_rtde && mkdir -p build && cd build
@@ -135,19 +137,29 @@ make -j && make install
 
 ### OpenCV
 
+OpenCV and librealsense only need system libraries. Build them with **no conda env active**
+(run `mamba deactivate` until the prompt shows no `(env)`, not even `(base)`). Otherwise CMake
+mixes conda headers with system libraries, which fails to link on Ubuntu 22.04
+(`undefined reference to TIFFOpenExt`, `cannot find -lva`).
+
 ```sh
+mamba deactivate
 cd ~/RACP/opencv && mkdir -p build && cd build
 cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/.local \
          -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
          -DCMAKE_BUILD_TYPE=Release \
          -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF \
-         -DWITH_PNG=OFF -DBUILD_PNG=OFF
+         -DWITH_PNG=OFF -DBUILD_PNG=OFF \
+         -DWITH_VA=OFF -DWITH_VA_INTEL=OFF
 make -j$(($(nproc)-1)) && make install
 ```
 
 If VS Code IntelliSense can't find the OpenCV headers afterwards, refresh its include paths.
 
 ### librealsense
+
+Still with no conda env active. In a Docker container skip the two `scripts/` lines: they set up
+udev rules and patch the kernel of the host.
 
 ```sh
 cd ~/RACP/librealsense
@@ -157,6 +169,8 @@ cd ~/RACP/librealsense
 mkdir -p build && cd build
 cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/.local -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_EXAMPLES=true
 make -j$(($(nproc)-1)) && make install
+
+mamba activate pyrite   # back to the env for the rest
 ```
 
 ### libfranka 0.9.2
@@ -169,6 +183,17 @@ cd ~/RACP/libfranka-0.9.2 && mkdir -p build && cd build
 cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=ON \
          -DCMAKE_INSTALL_PREFIX=$HOME/.local -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 make -j$(($(nproc)-1)) && make install
+```
+
+### DynamixelSDK
+
+C++ driver of the Dynamixel servos, used by the GELLO teleop device in `hardware_interfaces`
+(`hardware/gello`), which does not build without it. `LD_CONFIG=true` skips `ldconfig`, which
+needs root.
+
+```sh
+cd ~/RACP/DynamixelSDK/c++/build/linux64
+make && make install INSTALL_ROOT=$HOME/.local LD_CONFIG=true
 ```
 
 ### controllers
@@ -190,9 +215,14 @@ cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/.local \
          -DCMAKE_PREFIX_PATH="$CONDA_PREFIX;$HOME/.local" \
          -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
          -DCMAKE_BUILD_TYPE=Release \
-         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+         -DOpenCV_DIR=$HOME/.local/lib/cmake/opencv4
 make -j && make install
 ```
+
+`OpenCV_DIR` makes it use the OpenCV built above. Without it CMake finds the one in the conda env
+first, which is built with a newer GCC and does not link with GCC 11 on Ubuntu 22.04
+(`undefined reference to __cxa_call_terminate@CXXABI_1.3.15`).
 
 This produces:
 - `build/applications/manipulation_data_collection/main_teleop`: Teleoperation and data collection interface.

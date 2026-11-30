@@ -36,23 +36,23 @@ This interface does **not** inherit from `TeleopInterface` because GELLO outputs
 
 ### 1. Get the DynamixelSDK source
 
-The SDK is bundled as a submodule inside the gello_software repo:
+The SDK is a submodule of the RACP repo (`~/RACP/DynamixelSDK`), so `git clone --recursive`
+already fetches it. If it is empty:
 
 ```bash
-cd ~/RACP/gello_software
-git submodule init
-git submodule update -- third_party/DynamixelSDK
+cd ~/RACP
+git submodule update --init DynamixelSDK
 ```
 
 ### 2. Build and install the C++ library
 
 ```bash
-cd ~/RACP/gello_software/third_party/DynamixelSDK/c++/build/linux64
+cd ~/RACP/DynamixelSDK/c++/build/linux64
 make
-make install INSTALL_ROOT=$HOME/.local
+make install INSTALL_ROOT=$HOME/.local LD_CONFIG=true
 ```
 
-> The `ldconfig` error at the end is harmless — the `.so` and headers are copied correctly to `~/.local/lib` and `~/.local/include/dynamixel_sdk/`.
+> `LD_CONFIG=true` skips the `ldconfig` call, which needs root. The `.so` and headers go to `~/.local/lib` and `~/.local/include/dynamixel_sdk/`.
 
 ### 3. USB port permissions
 

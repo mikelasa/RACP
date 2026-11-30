@@ -15,7 +15,7 @@ find_path(DXL_INCLUDE_DIR dynamixel_sdk/dynamixel_sdk.h
 
 if(NOT DXL_LIBRARY OR NOT DXL_INCLUDE_DIR)
   message(FATAL_ERROR "DynamixelSDK C++ library not found. "
-    "Build and install it from gello_software/third_party/DynamixelSDK/c++/build/linux64")
+    "Build and install it from RACP/DynamixelSDK/c++/build/linux64 (see the RACP README)")
 endif()
 
 add_library(GELLO SHARED
