@@ -1,9 +1,7 @@
 name: pyrite
 channels:
-  - pytorch
-  - nvidia
   - conda-forge
-  - defaults
+  - nodefaults
 dependencies:
   - huggingface_hub
   - wandb
